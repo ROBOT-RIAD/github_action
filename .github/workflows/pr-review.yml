@@ -1,0 +1,113 @@
+name: PR Review with Claude
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  claude-review:
+    name: Claude Code PR Review
+    runs-on: ubuntu-latest
+    if: github.event.pull_request.draft == false
+
+    steps:
+      - name: Checkout PR
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Get PR Diff
+        id: diff
+        run: |
+          git diff origin/${{ github.base_ref }}...HEAD -- . > pr_diff.txt
+          echo "diff<<EOF" >> $GITHUB_OUTPUT
+          cat pr_diff.txt >> $GITHUB_OUTPUT
+          echo "EOF" >> $GITHUB_OUTPUT
+
+      - name: Get PR Info
+        id: pr_info
+        run: |
+          echo "title=${{ github.event.pull_request.title }}" >> $GITHUB_OUTPUT
+          echo "body=${{ github.event.pull_request.body }}" >> $GITHUB_OUTPUT
+          echo "number=${{ github.event.pull_request.number }}" >> $GITHUB_OUTPUT
+          echo "author=${{ github.event.pull_request.user.login }}" >> $GITHUB_OUTPUT
+
+      - name: Run Claude Code Review
+        id: claude
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          PR_TITLE: ${{ steps.pr_info.outputs.title }}
+          PR_BODY: ${{ steps.pr_info.outputs.body }}
+          PR_AUTHOR: ${{ steps.pr_info.outputs.author }}
+          PR_DIFF: ${{ steps.diff.outputs.diff }}
+        run: |
+          cat > review_prompt.txt << 'EOF'
+          You are an expert code reviewer. Review the following pull request and provide:
+
+          1. **Summary**: What this PR does (2-3 sentences)
+          2. **Key Changes**: Bullet points of main modifications
+          3. **Code Quality**: Assessment of code quality, patterns, potential issues
+          4. **Security Concerns**: Any security vulnerabilities or concerns
+          5. **Recommendations**: Specific improvements or fixes needed
+          6. **Merge Recommendation**: ✅ APPROVE / ⚠️ REQUEST CHANGES / ❌ REJECT
+          7. **Reasoning**: Why this recommendation
+
+          PR Title: $PR_TITLE
+          PR Author: $PR_AUTHOR
+          PR Description: $PR_BODY
+
+          Diff:
+          $PR_DIFF
+          EOF
+
+          # Call Anthropic API
+          RESPONSE=$(curl -s -X POST https://api.anthropic.com/v1/messages \
+            -H "Content-Type: application/json" \
+            -H "x-api-key: $ANTHROPIC_API_KEY" \
+            -H "anthropic-version: 2023-06-01" \
+            -d '{
+              "model": "claude-3-5-sonnet-20241022",
+              "max_tokens": 4000,
+              "messages": [{
+                "role": "user",
+                "content": "'"$(cat review_prompt.txt | sed 's/"/\\"/g' | sed ':a;N;$!ba;s/\n/\\n/g')"'"
+              }]
+            }')
+
+          echo "raw_response<<EOF" >> $GITHUB_OUTPUT
+          echo "$RESPONSE" >> $GITHUB_OUTPUT
+          echo "EOF" >> $GITHUB_OUTPUT
+
+      - name: Extract Review
+        id: extract
+        run: |
+          RESPONSE="${{ steps.claude.outputs.raw_response }}"
+          REVIEW=$(echo "$RESPONSE" | jq -r '.content[0].text // empty')
+          echo "review<<EOF" >> $GITHUB_OUTPUT
+          echo "$REVIEW" >> $GITHUB_OUTPUT
+          echo "EOF" >> $GITHUB_OUTPUT
+
+      - name: Post Review Comment
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const review = `${{ steps.extract.outputs.review }}`;
+            const prNumber = ${{ steps.pr_info.outputs.number }};
+
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: prNumber,
+              body: `## 🤖 Claude Code Review\n\n${review}\n\n---\n*Reviewed by Claude Code via GitHub Actions*`
+            });
+
+      - name: Post Summary to Job
+        run: |
+          echo "## 🤖 Claude Code Review Complete" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "${{ steps.extract.outputs.review }}" >> $GITHUB_STEP_SUMMARY
