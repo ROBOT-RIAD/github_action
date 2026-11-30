@@ -1,0 +1,64 @@
+name: Release
+
+on:
+  push:
+    branches:
+      - main
+
+
+permissions:
+    contents: write
+   
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '18'
+        cache: 'npm'
+
+    - name: Install dependencies
+      run: npm ci
+
+    - name: Conventional Changelog Action
+      id: changelog
+      uses: TriPSs/conventional-changelog-action@v3
+      with:
+        githubToken: ${{ secrets.GITHUB_TOKEN }}
+        releaseBranch: main
+        tag: true
+        releaseDraft: true
+        releaseDescription: ${{ steps.changelog.outputs.changelog }}
+        versionFile: package.json
+        versionFileKey: version
+
+    - name: Update package.json version
+      run: |
+        git config --global user.name "github-actions[bot]"
+        git config --global user.email "github-actions[bot]@users.noreply.github.com"
+        npm version --no-git-tag-version "${{ steps.changelog.outputs.version }}"
+        git add package.json
+        git commit -m "chore: bump version to ${{ steps.changelog.outputs.version }}"
+        git push
+
+    - name: Create GitHub Release
+      uses: actions/create-release@v1
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      with:
+        tag_name: v${{ steps.changelog.outputs.version }}
+        release_name: Release v${{ steps.changelog.outputs.version }}
+        draft: true
+        prerelease: false
+        body: |
+          ## Changes
+          ${{ steps.changelog.outputs.changelog }}
