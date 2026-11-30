@@ -1,4 +1,13 @@
-# 1.1.0 (2026-11-30)
+## [1.1.1](https://github.com/ROBOT-RIAD/github_action/compare/v1.1.0...v1.1.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* handle unchanged version in npm version command ([a4389f4](https://github.com/ROBOT-RIAD/github_action/commit/a4389f4d3911999ffa5b339555a5d472254ad8d1))
+
+
+
+# [1.1.0](https://github.com/ROBOT-RIAD/github_action/compare/32478785d435e83f49e5b9b0c7af191286c933ee...v1.1.0) (2026-11-30)
 
 
 ### Bug Fixes
