@@ -1,3 +1,12 @@
+# [1.2.0](https://github.com/ROBOT-RIAD/github_action/compare/v1.1.1...v1.2.0) (2026-11-30)
+
+
+### Features
+
+* release with trips ([f3202bd](https://github.com/ROBOT-RIAD/github_action/commit/f3202bd26ff8751e35df43f01aefea69a7cbe154))
+
+
+
 ## [1.1.1](https://github.com/ROBOT-RIAD/github_action/compare/v1.1.0...v1.1.1) (2026-11-30)
 
 
