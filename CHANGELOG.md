@@ -1,3 +1,12 @@
+# [1.4.0](https://github.com/ROBOT-RIAD/github_action/compare/v1.3.0...v1.4.0) (2026-11-30)
+
+
+### Features
+
+* add hello world workflow ([e87f431](https://github.com/ROBOT-RIAD/github_action/commit/e87f431500b504305a69bcf06e6c5c07197ed8de))
+
+
+
 # [1.3.0](https://github.com/ROBOT-RIAD/github_action/compare/v1.2.0...v1.3.0) (2026-11-30)
 
 
