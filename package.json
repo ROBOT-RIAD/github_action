@@ -7,5 +7,14 @@
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "author": "",
-  "license": "ISC"
+  "license": "ISC",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ROBOT-RIAD/github_action.git"
+  },
+  "keywords": [],
+  "bugs": {
+    "url": "https://github.com/ROBOT-RIAD/github_action/issues"
+  },
+  "homepage": "https://github.com/ROBOT-RIAD/github_action#readme"
 }
