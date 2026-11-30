@@ -38,29 +38,8 @@ jobs:
         versionFile: package.json
         versionFileKey: version
 
-    - name: Check if version changed
-      id: check_version
-      run: |
-        echo "New version: ${{ steps.changelog.outputs.version }}"
-        echo "Old version: ${{ steps.changelog.outputs.old_version }}"
-        if [ "${{ steps.changelog.outputs.version }}" = "${{ steps.changelog.outputs.old_version }}" ]; then
-          echo "skip=true" >> $GITHUB_OUTPUT
-        else
-          echo "skip=false" >> $GITHUB_OUTPUT
-        fi
-
-    - name: Update package.json version
-      if: steps.check_version.outputs.skip == 'false' && steps.changelog.outputs.skipped == 'false'
-      run: |
-        git config --global user.name "github-actions[bot]"
-        git config --global user.email "github-actions[bot]@users.noreply.github.com"
-        npm version --no-git-tag-version "${{ steps.changelog.outputs.version }}"
-        git add package.json
-        git commit -m "chore: bump version to ${{ steps.changelog.outputs.version }}"
-        git push
-
     - name: Create GitHub Release
-      if: steps.check_version.outputs.skip == 'false' && steps.changelog.outputs.skipped == 'false'
+      if: steps.changelog.outputs.skipped == 'false'
       uses: actions/create-release@v1
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
